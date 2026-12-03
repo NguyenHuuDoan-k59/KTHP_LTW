@@ -1,0 +1,74 @@
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+    depends_on:
+      - nodered
+    networks:
+      - btl-net
+
+  nodered:
+    image: nodered/node-red:latest
+    container_name: nodered
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    ports:
+      - "1880:1880"
+    volumes:
+      - nodered_data:/data
+    networks:
+      - btl-net
+
+  mariadb:
+    image: mariadb:10.11
+    container_name: mariadb
+    restart: unless-stopped
+    environment:
+      - MARIADB_ROOT_PASSWORD=Doan@K59KTP
+      - MARIADB_DATABASE=btl_web
+      - MARIADB_USER=doan
+      - MARIADB_PASSWORD=Doan@123456
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - btl-net
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin
+    restart: unless-stopped
+    environment:
+      - PMA_HOST=mariadb
+      - PMA_PORT=3306
+    ports:
+      - "8080:80"
+    depends_on:
+      - mariadb
+    networks:
+      - btl-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    depends_on:
+      - nginx
+    networks:
+      - btl-net
+
+networks:
+  btl-net:
+    driver: bridge
+
+volumes:
+  nodered_data:
+  mariadb_data:
